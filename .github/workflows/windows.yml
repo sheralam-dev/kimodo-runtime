@@ -58,10 +58,13 @@ jobs:
         run: python scripts/package_runtime.py
 
       - name: Retain build artifacts
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: kimodo-windows-x64
-          path: dist/*
+          path: |
+            dist/*
+            package/*
 
       - name: Publish release
         shell: pwsh

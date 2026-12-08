@@ -64,10 +64,13 @@ env['PATH'] = str(STAGE) + os.pathsep + str(Path(os.environ['WINDIR']) / 'System
 result = subprocess.run([str(STAGE / 'kmd-generate.exe')], cwd=STAGE, env=env, capture_output=True, text=True, timeout=30)
 assert result.returncode == 2, result.stderr
 assert 'MOTION.gguf TEXT_BUNDLE PROMPT.txt FRAMES STEPS SEED OUTPUT_DIR' in result.stderr
-result = subprocess.run([str(STAGE / 'ttanim-backend-check.exe')], cwd=STAGE, env=env, capture_output=True, text=True, timeout=60)
-assert result.returncode == 0, result.stderr
+result = subprocess.run([str(STAGE / 'ttanim-backend-check.exe'), '--cpu'], cwd=STAGE, env=env, capture_output=True, text=True, timeout=60)
+assert result.returncode == 0, (result.returncode, result.stdout, result.stderr)
 assert 'CPU backend: ready' in result.stdout
 print(result.stdout)
+result = subprocess.run([str(STAGE / 'ttanim-backend-check.exe')], cwd=STAGE, env=env, capture_output=True, text=True, timeout=60)
+print('Vulkan probe:', result.returncode, result.stdout, result.stderr, flush=True)
+assert result.returncode == 0, ('Vulkan discovery failure', result.returncode, result.stdout, result.stderr)
 
 files = {}
 for path in sorted(STAGE.rglob('*')):
