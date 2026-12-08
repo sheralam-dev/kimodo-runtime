@@ -4,6 +4,9 @@ $build = Join-Path $PSScriptRoot '../build'
 & python (Join-Path $PSScriptRoot 'patch_upstream.py')
 if ($LASTEXITCODE) { throw 'Upstream compatibility patch failed' }
 
+& python (Join-Path $PSScriptRoot 'patch_conditioning.py')
+if ($LASTEXITCODE) { throw 'Pose conditioning patch failed' }
+
 # Include a small backend test in the same build, so the shipped DLL set can be
 # tested on GitHub's runner without downloading several GB of model weights.
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'backend_check.cpp') -Destination (Join-Path $source 'ttanim_backend_check.cpp')

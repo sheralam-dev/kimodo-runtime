@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import zipfile
+import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGE = ROOT / 'package'
@@ -73,6 +74,22 @@ result = subprocess.run([str(STAGE / 'ttanim-backend-check.exe')], cwd=STAGE, en
 print('Vulkan probe:', result.returncode, result.stdout, result.stderr, flush=True)
 assert result.returncode == 0, ('Vulkan discovery failure', result.returncode, result.stdout, result.stderr)
 
+# Exercise the shipped conditioning protocol before publishing it.
+probe = subprocess.run([str(STAGE / 'kmd-generate.exe'), '--capabilities'], capture_output=True, text=True, timeout=30)
+assert probe.returncode == 0 and 'ttanim.pose-conditioning.v1' in probe.stdout
+condition = ROOT / 'condition-test.bin'
+raw = [0.] * (30 * 369)
+mask = [0.] * len(raw)
+mask[0] = 1.
+header = struct.pack('<8sIIf', b'KMDPOSE1', 30, 369, 0.)
+data = header + struct.pack('<%df' % len(raw), *raw) + struct.pack('<%df' % len(mask), *mask)
+for payload, valid in [(data, True), (data[:-4], False), (b'BADMAGIC' + data[8:], False),
+                       (data + b'x', False), (header + struct.pack('<f', float('nan')) + data[24:], False)]:
+    condition.write_bytes(payload)
+    check = subprocess.run([str(STAGE / 'kmd-generate.exe'), '--check-conditions', str(condition)], capture_output=True, timeout=30)
+    assert (check.returncode == 0) == valid, check.stderr
+print('Pose-conditioning protocol validation passed')
+
 files = {}
 for path in sorted(STAGE.rglob('*')):
     if path.is_file():
@@ -84,7 +101,7 @@ with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as output:
         if path.is_file():
             output.write(path, path.relative_to(STAGE).as_posix())
 manifest = dict(schema=1, platform='windows-x64', version=tag, upstream_revision=os.environ['KIMODO_REVISION'],
-                executable='kmd-generate.exe', backends=['vulkan', 'cpu'],
+                executable='kmd-generate.exe', backends=['vulkan', 'cpu'], features=['pose-conditioning-v1'],
                 archive=dict(name=archive.name, size=archive.stat().st_size, sha256=hashlib.sha256(archive.read_bytes()).hexdigest()), files=files)
 (DIST / 'runtime-manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
 print('Packaged:', archive.name, archive.stat().st_size, 'bytes')

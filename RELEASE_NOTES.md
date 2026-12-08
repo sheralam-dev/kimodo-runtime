@@ -1,8 +1,8 @@
-Windows x64 runtime for TTAnim, built from pinned kimodo.cpp source.
+Windows x64 runtime with start/end-pose conditioning for TTAnim sequences.
 
-- Vulkan GPU backend and CPU fallback.
-- Portable executable and dependent libraries; no user-side compilation.
-- SHA-256 archive/file manifest for verified installation.
-- Startup and backend discovery smoke tests on the Windows build runner.
+- Adds generate_conditioned C++ API and --conditioned CLI backed by upstream conditioned DDIM sampling.
+- Validates versioned SOMA feature/mask files, then normalizes constraints using motion-model statistics.
+- Preserves Vulkan GPU and CPU fallback, Q4 text encoder compatibility, and existing single-prompt CLI.
+- Build checks cover packaged startup, CPU backend, Vulkan discovery, and malformed condition input rejection.
 
-Model weights are downloaded separately by TTAnim. GPU drivers are required for Vulkan acceleration. Full text-to-motion inference is not part of the release smoke test.
+The model and text encoder weights are unchanged. Full model inference and visual transition quality are not covered by release CI.
