@@ -49,6 +49,7 @@ licenses.mkdir(exist_ok=True)
 shutil.copy2(ROOT / 'source/LICENSE', licenses / 'kimodo-Apache-2.0.txt')
 shutil.copy2(ROOT / 'source/NOTICE', licenses / 'kimodo-NOTICE.txt')
 shutil.copy2(ROOT / 'source/ggml/LICENSE', licenses / 'ggml-MIT.txt')
+shutil.copy2(ROOT / 'scripts/patch_upstream.py', licenses / 'ggml-Windows-compatibility-patch.py')
 for index, path in enumerate(sdk.rglob('*')):
     if path.is_file() and path.name.lower().startswith(('license', 'copyright')) and path.stat().st_size < 300000:
         shutil.copy2(path, licenses / f'vulkan-{index}-{path.name}')

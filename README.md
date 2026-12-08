@@ -12,6 +12,7 @@ The archive includes `kmd-generate.exe`, its libraries, a backend diagnostic too
 - ggml: upstream's pinned submodule, `8c63e70982c95ceb862e3a1073a2c1beef75d60a`.
 - Toolchain: GitHub Actions Windows 2022 runner, Visual Studio 2022, Vulkan SDK 1.4.321.1.
 - CPU build disables host-specific AVX/AVX2/FMA assumptions for portability.
+- A narrow compatibility patch catches Vulkan discovery exceptions inside ggml's C API boundary. With MSVC, letting these exceptions escape can terminate the process before Kimodo reaches its CPU fallback. The patch returns zero devices on discovery failure and is recorded in `scripts/patch_upstream.py`.
 
 Run the **Windows x64 runtime** workflow with a new semantic-version release tag. It checks out pinned source, builds, tests the portable DLL set, and publishes the ZIP plus `runtime-manifest.json` containing SHA-256 hashes. Existing releases are never overwritten.
 

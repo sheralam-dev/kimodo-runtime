@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $source = Join-Path $PSScriptRoot '../source'
 $build = Join-Path $PSScriptRoot '../build'
+& python (Join-Path $PSScriptRoot 'patch_upstream.py')
+if ($LASTEXITCODE) { throw 'Upstream compatibility patch failed' }
 
 # Include a small backend test in the same build, so the shipped DLL set can be
 # tested on GitHub's runner without downloading several GB of model weights.
