@@ -29,3 +29,19 @@ kmd-generate.exe MOTION.gguf TEXT.gguf PROMPT.txt FRAMES STEPS SEED OUTPUT_DIR
 ## Licensing
 
 kimodo.cpp and the Vulkan loader are Apache-2.0; ggml is MIT. Corresponding notices are included in each archive. App-local Microsoft Visual C++ runtime DLLs retain Microsoft's redistribution terms. Models retain their publishers' terms and are not part of this repository or runtime ZIP.
+
+
+## Pose conditioning (v0.2.0)
+
+`kmd-generate --capabilities` reports `ttanim.pose-conditioning.v1`.
+
+```
+kmd-generate MOTION.gguf TEXT_BUNDLE --conditioned PROMPT.txt FRAMES STEPS SEED CONDITIONS.bin OUTPUT_DIR
+kmd-generate --check-conditions CONDITIONS.bin
+```
+
+The public C++ `model::generate_conditioned` API accepts a prompt, raw SOMA features, a binary observation mask, initial heading and generation settings. It normalizes raw observations using the model statistics and calls upstream's conditioned DDIM sampler. Existing single-prompt and sequence APIs remain available.
+
+`CONDITIONS.bin` is little-endian: magic `KMDPOSE1` (8 bytes), uint32 frame count (2–600), uint32 feature width (369), float32 initial heading in radians, float32 observations `[frames,369]`, then float32 mask of the same shape. Length, dimensions, finite values, binary masks and nonempty constraints are validated before loading models. SOMA layout is 5 root features, 90 joint-position features, 180 global rotation-6D features, then velocity/contact features. Sparse full-body constraints mask the root/position features and may include end-effector rotations; unconstrained frames have zero masks.
+
+The patch sources are in `scripts/conditioned_method.cpp`, `scripts/condition_cli.hpp`, and `scripts/patch_conditioning.py`. The Windows build applies them to the pinned upstream revision. CI checks the command-line capability and rejects malformed condition files. Full trained-model inference is not part of CI.
