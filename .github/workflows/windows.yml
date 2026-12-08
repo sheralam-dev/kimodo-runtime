@@ -37,6 +37,18 @@ jobs:
           version: 1.4.321.1
           cache: true
 
+      - name: Complete Vulkan SDK installation
+        shell: pwsh
+        run: |
+          # New Qt installers contain multiple payloads; 7-Zip only extracts one.
+          $sdkRoot = Join-Path $env:GITHUB_WORKSPACE 'VULKAN_FULL'
+          $installer = Join-Path $env:GITHUB_WORKSPACE 'vulkan_sdk.exe'
+          $process = Start-Process -FilePath $installer -ArgumentList @('--root', $sdkRoot, '--accept-licenses', '--default-answer', '--confirm-command', 'install') -Wait -PassThru -WindowStyle Hidden
+          if ($process.ExitCode) { throw "Vulkan installer failed: $($process.ExitCode)" }
+          if (!(Test-Path (Join-Path $sdkRoot 'Include/vulkan/vulkan.h'))) { throw 'Vulkan headers missing' }
+          "VULKAN_SDK=$sdkRoot" | Out-File -FilePath $env:GITHUB_ENV -Append
+          (Join-Path $sdkRoot 'Bin') | Out-File -FilePath $env:GITHUB_PATH -Append
+
       - name: Configure and compile
         shell: pwsh
         run: ./scripts/build.ps1

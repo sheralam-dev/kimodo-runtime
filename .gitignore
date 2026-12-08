@@ -3,4 +3,5 @@ build/
 package/
 dist/
 VULKAN_SDK/
+VULKAN_FULL/
 vulkan_sdk.*
