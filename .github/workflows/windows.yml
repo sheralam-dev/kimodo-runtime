@@ -1,0 +1,61 @@
+name: Windows x64 runtime
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: New release tag (existing releases are never overwritten)
+        required: true
+        default: v0.1.0
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      KIMODO_REVISION: 75ed52d2d3ec767a9bac79d11060b65d99f61a89
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Download pinned upstream source
+        shell: pwsh
+        run: |
+          git clone https://github.com/localai-org/kimodo.cpp.git source
+          if ($LASTEXITCODE) { throw 'Clone failed' }
+          git -C source checkout --detach $env:KIMODO_REVISION
+          if ($LASTEXITCODE) { throw 'Checkout failed' }
+          git -C source submodule update --init --recursive --depth 1
+          if ($LASTEXITCODE) { throw 'Submodule checkout failed' }
+
+      - name: Install Vulkan SDK
+        uses: humbletim/install-vulkan-sdk@e7d6e7b937bde4503c7ba5c9584c9dc68f44c4b8
+        with:
+          version: 1.4.321.1
+          cache: true
+
+      - name: Configure and compile
+        shell: pwsh
+        run: ./scripts/build.ps1
+
+      - name: Package and test portable runtime
+        shell: pwsh
+        run: python scripts/package_runtime.py
+
+      - name: Retain build artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kimodo-windows-x64
+          path: dist/*
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release tag' }
+          gh release create $env:RELEASE_TAG dist/*.zip dist/runtime-manifest.json --target $env:GITHUB_SHA --title "Kimodo runtime $env:RELEASE_TAG — Windows x64" --notes-file RELEASE_NOTES.md
+          if ($LASTEXITCODE) { throw 'Release creation failed; existing releases are not overwritten' }
